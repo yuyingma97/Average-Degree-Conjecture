@@ -1,0 +1,28 @@
+﻿Result,Pages in AvgDeg_2.pdf,Status,Lean file,Declaration,Checked statement,Source in paper
+Theorem 1.1,"2, 4–6",Verified,Conclusion.lean,CD.Graph.theorem1_1,"The sum of the vertex degrees divided by the order is at least (2Δ+2)/3, for Δ ≥ 2. Includes Conjecture 1.",Manuscript
+Lemma 2.1(a),2,Verified,MultiFanFull.lean,CD.Graph.lemma21a,The center and all distinct leaves of the multi-fan are elementary. Repeated leaves are allowed.,Cited in [5]
+Lemma 2.1(b),2,Verified,MultiFanFull.lean,CD.Graph.lemma21b,Every maximal multi-fan has at least two distinct leaves and the stated lower bound on the number of edges to them.,Cited in [5]
+Lemma 2.2,3,Verified,KiersteadSum.lean,CD.Graph.kierstead_sum,The four degrees on a Kierstead path sum to at least 3Δ+1. The main proof also has a direct proof of the needed endpoint bound.,Cited in [5]
+Lemma 2.3(a),3–4,Verified,PaperResults.lean,CD.Graph.lemma2_3,Both ends are high and the two color sets and the missing set at x are pairwise disjoint.,Manuscript
+Lemma 2.3(b),3–4,Verified,PaperResults.lean,CD.Graph.lemma2_3,Both individual upper bounds on ℓ and their combined bound including the two multiplicities.,Manuscript
+Lemma 2.4,"4, 6–11",Verified,PaperResults.lean,CD.Graph.lemma2_4,At least Δ+3−d(x)−|N(x)| distinct edges in Eₓ satisfy all three inequalities of Lemma 2.3(b).,Manuscript
+Claim 3.1,5,Verified,PaperResults.lean,CD.Graph.claim3_1,"For every medium vertex x, Rₓ ≥ qₓ and M₁(x) = 2H.",Manuscript
+Claim 3.2,5,Verified,PaperResults.lean,CD.Graph.claim3_2,"For every high vertex v, M₁(v) ≥ 2H.",Manuscript
+Lemma 4.1(a),7–8,Verified,Admissible.lean,CD.Graph.lemma4_1a,Move the blank to the specified terminal edge while preserving the entire color class of ρ.,Manuscript
+Lemma 4.1(b),7–9,Verified,Admissible.lean,CD.Graph.lemma4_1b,In the original coloring find the required ρ-edge with the endpoint inequalities and both disjointness conclusions.,Manuscript
+Claim 4.1,10–11,Verified,TreePools.lean,CD.Graph.claim4_1_any,For all permitted first steps and recorded maximal trees the pools are pairwise disjoint on the entire set W.,Manuscript
+Sharp examples,1,Verified,Triangles.lean,CD.sharp_family,"Triangle with multiplicities a, Δ−a and 1 for every 1 ≤ a ≤ Δ−1. Criticality and equality are both proved.",Manuscript
+Exact minimum,1–2,Verified,MinimumAverageDegree.lean,CD.exact_minimum,The lower bound is the least attainable rational average for every Δ ≥ 2.,Manuscript
+Concluding remarks,11–12,Verified,Conclusion.lean,CD.Graph.equality_with_small,"If equality holds and some degree is below H, then |V| = 3 and |E| = Δ + 1 with multiplicities 1, a, b where a+b = Δ.",Manuscript
+Converse with a small vertex,11–12,Verified,Conclusion.lean,CD.Graph.equality_iff_three,"Under the same small-vertex hypothesis, equality holds exactly when the order is three.",Additional consequence
+Criticality,1–2,Verified,MinimumAverageDegree.lean,CD.Graph.paper_iff,Equivalence of the proper-subgraph and edge-deletion formulations with positive vertex degrees.,Manuscript
+Adjacent degrees,2,Verified,PaperResults.lean,CD.Graph.adjacent_degree,d(x)+d(y) ≥ Δ+1+μ(xy) for adjacent vertices.,Manuscript
+Color set sizes,3,Verified,PaperResults.lean,CD.Graph.both_pool_sizes,Both cardinality formulas for all v distinct from x.,Manuscript
+Disjoint edge sets,4,Verified,Ex.lean,CD.Graph.Ex_disjoint,The Eₓ are disjoint for distinct small vertices.,Manuscript
+Rule 1,4,Verified,FirstRule.lean,CD.Graph.rule_one,Total payment along each bundle agrees with the normalized formula in the paper.,Manuscript
+Rule 1 receipts,4,Verified,FirstRule.lean,CD.Graph.rule_one_received,"Total receipts equal min{qₓ,Rₓ}.",Manuscript
+Rule 2,6,Verified,RuleTwo.lean,CD.Graph.rule_two_endpoint,Every assigned endpoint contributes the displayed share with positive denominator.,Manuscript
+Conservation,6,Verified,RuleTwo.lean,CD.Graph.M2_sum,Final charges sum to twice the number of edges.,Manuscript
+Final charge,6,Verified,RuleTwo.lean,CD.Graph.M2_critical,Each vertex has final charge at least 2H.,Manuscript
+2-connectivity,6,Verified,Connectivity.lean,CD.Graph.two_connected,The order is at least three and deletion of any vertex leaves a connected graph.,Manuscript
+Tight charges,11,Verified,RuleTwo.lean,CD.Graph.M2_eq_of_equality,Under equality every vertex has final charge 2H.,Manuscript

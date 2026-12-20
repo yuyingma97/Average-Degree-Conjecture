@@ -1,0 +1,319 @@
+PASS AvgDeg.lean
+structure CD.Graph (V E : Type) : Type
+number of parameters: 2
+fields:
+  CD.Graph.a : E → V
+  CD.Graph.b : E → V
+  CD.Graph.loopless : ∀ (e : E), self.a e ≠ self.b e
+constructor:
+  CD.Graph.mk {V E : Type} (a b : E → V) (loopless : ∀ (e : E), a e ≠ b e) : CD.Graph V E
+def CD.Graph.inc : {V E : Type} → [inst : Fintype E] → CD.Graph V E → V → Finset E :=
+fun {V E} [Fintype E] G x => {e | G.a e = x ∨ G.b e = x}
+def CD.Graph.Coloring : {V E : Type} → [inst : Fintype E] → CD.Graph V E → {Δ : ℕ} → Finset E → (E → Fin Δ) → Prop :=
+fun {V E} [Fintype E] G {Δ} s c => ∀ (x : V), ∀ e ∈ G.inc x ∩ s, ∀ f ∈ G.inc x ∩ s, c e = c f → e = f
+structure CD.Graph.PaperCritical {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) (Δ : ℕ) : Prop
+number of parameters: 6
+fields:
+  CD.Graph.PaperCritical.max : ∀ (x : V), G.d x ≤ ↑Δ
+  CD.Graph.PaperCritical.attained : ∃ x, G.d x = ↑Δ
+  CD.Graph.PaperCritical.colorable : ∃ c, G.Coloring Finset.univ c
+  CD.Graph.PaperCritical.uncolorable : ∀ (c : E → Fin Δ), ¬G.Coloring Finset.univ c
+  CD.Graph.PaperCritical.proper : ∀ (W : Finset V) (F : Finset E),
+      (∀ e ∈ F, G.a e ∈ W ∧ G.b e ∈ W) → W ≠ Finset.univ ∨ F ≠ Finset.univ → ∃ c, G.Coloring F c
+constructor:
+  CD.Graph.PaperCritical.mk {V E : Type} [Fintype V] [Fintype E] {G : CD.Graph V E} {Δ : ℕ}
+    (max : ∀ (x : V), G.d x ≤ ↑Δ) (attained : ∃ x, G.d x = ↑Δ) (colorable : ∃ c, G.Coloring Finset.univ c)
+    (uncolorable : ∀ (c : E → Fin Δ), ¬G.Coloring Finset.univ c)
+    (proper :
+      ∀ (W : Finset V) (F : Finset E),
+        (∀ e ∈ F, G.a e ∈ W ∧ G.b e ∈ W) → W ≠ Finset.univ ∨ F ≠ Finset.univ → ∃ c, G.Coloring F c) :
+    G.PaperCritical Δ
+structure CD.Graph.Critical {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) (Δ : ℕ) : Prop
+number of parameters: 6
+fields:
+  CD.Graph.Critical.pos : ∀ (x : V), 0 < G.d x
+  CD.Graph.Critical.max : ∀ (x : V), G.d x ≤ ↑Δ
+  CD.Graph.Critical.attained : ∃ x, G.d x = ↑Δ
+  CD.Graph.Critical.uncolorable : ∀ (c : E → Fin Δ), ¬G.Coloring Finset.univ c
+  CD.Graph.Critical.deleted : ∀ (e : E), ∃ c, G.Coloring (Finset.univ.erase e) c
+constructor:
+  CD.Graph.Critical.mk {V E : Type} [Fintype V] [Fintype E] {G : CD.Graph V E} {Δ : ℕ} (pos : ∀ (x : V), 0 < G.d x)
+    (max : ∀ (x : V), G.d x ≤ ↑Δ) (attained : ∃ x, G.d x = ↑Δ)
+    (uncolorable : ∀ (c : E → Fin Δ), ¬G.Coloring Finset.univ c)
+    (deleted : ∀ (e : E), ∃ c, G.Coloring (Finset.univ.erase e) c) : G.Critical Δ
+def CD.Graph.threshold : ℕ → ℚ :=
+fun Δ => (↑Δ + 1) / 3
+def CD.Graph.Ex : {V E : Type} → [inst : Fintype V] → [inst : Fintype E] → CD.Graph V E → ℚ → V → Finset E :=
+fun {V E} [Fintype V] [Fintype E] G H x => {e | 2 * H ≤ G.d (G.a e) ∧ 2 * H ≤ G.d (G.b e) ∧ G.Eligible H x e}
+def CD.Graph.Bset : {V E : Type} →
+  [inst : Fintype V] → [inst : Fintype E] → CD.Graph V E → {Δ : ℕ} → E → (E → Fin Δ) → V → V → ℚ → Finset (Fin Δ) :=
+fun {V E} [Fintype V] [Fintype E] G {Δ} i c x v t => G.colorPool i c v (({u | G.d u < t}.erase x).erase v)
+inductive CD.Graph.FanSequence : {V E : Type} →
+  [inst : Fintype E] → CD.Graph V E → {Δ : ℕ} → V → V → E → (E → Fin Δ) → List (E × V) → Prop
+number of parameters: 9
+constructors:
+CD.Graph.FanSequence.start : ∀ {V E : Type} [inst : Fintype E] {G : CD.Graph V E} {Δ : ℕ} {y x : V} {e : E}
+  {c : E → Fin Δ}, y ≠ x → e ∈ G.inc y → e ∈ G.inc x → G.FanSequence y x e c [(e, x)]
+CD.Graph.FanSequence.snoc : ∀ {V E : Type} [inst : Fintype E] {G : CD.Graph V E} {Δ : ℕ} {y x : V} {e : E}
+  {c : E → Fin Δ} {L : List (E × V)},
+  G.FanSequence y x e c L →
+    ∀ {f : E} {v w : V},
+      f ∉ List.map Prod.fst L →
+        y ≠ v →
+          f ∈ G.inc y →
+            f ∈ G.inc v → w ∈ CD.Graph.fanLeaves L → c f ∈ G.miss e c w → G.FanSequence y x e c (L ++ [(f, v)])
+def CD.Graph.FanMaximal : {V E : Type} →
+  [inst : Fintype E] → CD.Graph V E → {Δ : ℕ} → V → V → E → (E → Fin Δ) → List (E × V) → Prop :=
+fun {V E} [Fintype E] G {Δ} y x e c L => ∀ (f : E) (v : V), ¬G.FanSequence y x e c (L ++ [(f, v)])
+inductive CD.Graph.Admissible : {V E : Type} →
+  [inst : Fintype V] →
+    [inst : Fintype E] → CD.Graph V E → {Δ : ℕ} → ℚ → V → V → E → (E → Fin Δ) → Finset V → V → E → Finset (Fin Δ) → Prop
+number of parameters: 11
+constructors:
+CD.Graph.Admissible.start : ∀ {V E : Type} [inst : Fintype V] [inst_1 : Fintype E] {G : CD.Graph V E} {Δ : ℕ} {H : ℚ}
+  {x y : V} {i : E} {c : E → Fin Δ}, G.Admissible H x y i c {y} y i ∅
+CD.Graph.Admissible.A1 : ∀ {V E : Type} [inst : Fintype V] [inst_1 : Fintype E] {G : CD.Graph V E} {Δ : ℕ} {H : ℚ}
+  {x y : V} {i : E} {c : E → Fin Δ} {Y : Finset V} {u : V} {j : E} {P : Finset (Fin Δ)} {z : V} {e : E},
+  G.Admissible H x y i c Y u j P →
+    z ∉ Y → e ∈ G.seedBundle x z → e ≠ i → c e ∈ G.smallPool H x i c u → G.Admissible H x y i c (insert z Y) z e P
+CD.Graph.Admissible.A2 : ∀ {V E : Type} [inst : Fintype V] [inst_1 : Fintype E] {G : CD.Graph V E} {Δ : ℕ} {H : ℚ}
+  {x y : V} {i : E} {c : E → Fin Δ} {Y : Finset V} {u : V} {j : E} {P : Finset (Fin Δ)} {z : V} {e f : E} {w : V},
+  G.Admissible H x y i c Y u j P →
+    z ∉ Y →
+      e ∈ G.seedBundle x z →
+        e ≠ i →
+          f ∈ G.seedBundle u w →
+            f ≠ i →
+              2 * H ≤ G.d w →
+                c f ∈ G.miss i c x \ P →
+                  c e ∈ G.smallPool H x i c w → G.Admissible H x y i c (insert z Y) z e (insert (c f) P)
+inductive CD.Seed.Stage.History : {V E : Type} →
+  {a b : E → V} →
+    {p μ : V → ℚ} → {good : E → Prop} → {r K : ℚ} → {d : CD.Seed a b p μ good r K} → d.Stage → Finset V → Prop
+number of parameters: 10
+constructors:
+CD.Seed.Stage.History.start : ∀ {V E : Type} {a b : E → V} {p μ : V → ℚ} {good : E → Prop} {r K : ℚ}
+  {d : CD.Seed a b p μ good r K}, d.initial.History ∅
+CD.Seed.Stage.History.direct : ∀ {V E : Type} {a b : E → V} {p μ : V → ℚ} {good : E → Prop} {r K : ℚ}
+  {d : CD.Seed a b p μ good r K} {s : d.Stage} {Z : Finset V},
+  s.History Z →
+    ∀ {y z : V} {e : E} (hy : y ∈ s.T) (hz : z ∈ d.N) (fresh : z ∉ s.T) (he : e ∈ d.bundle z) (hne : e ≠ d.e₀)
+      (hb : d.φ e ∈ d.B y), (s.addDirect hy hz fresh he hne hb).History Z
+CD.Seed.Stage.History.via : ∀ {V E : Type} {a b : E → V} {p μ : V → ℚ} {good : E → Prop} {r K : ℚ}
+  {d : CD.Seed a b p μ good r K} {s : d.Stage} {Z : Finset V},
+  s.History Z →
+    ∀ {y z w : V} {e f : E} (hy : y ∈ s.T) (hz : z ∈ d.N) (fresh : z ∉ s.T) (he : e ∈ d.bundle z) (hne : e ≠ d.e₀)
+      (hf : f ≠ d.e₀) (hyf : a f = y ∧ b f = w ∨ b f = y ∧ a f = w) (hgood : good f) (hc : d.φ f ∈ d.A \ s.P y)
+      (hb : d.φ e ∈ d.B w), (s.addVia hy hz fresh he hne hf hyf hgood hc hb).History (insert w Z)
+CD.Graph.theorem1_1 {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hΔ : 2 ≤ Δ)
+  (hc : G.PaperCritical Δ) : (2 * ↑Δ + 2) / 3 ≤ (∑ v, ↑(G.inc v).card) / ↑(Fintype.card V)
+'CD.Graph.theorem1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.main_bound_rule_two {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hΔ : 2 ≤ Δ)
+  (hc : G.PaperCritical Δ) : (Δ + 1) * Fintype.card V ≤ 3 * Fintype.card E
+'CD.Graph.main_bound_rule_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.average_bound {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hΔ : 2 ≤ Δ)
+  (hc : G.PaperCritical Δ) : (2 * ↑Δ + 2) / 3 ≤ 2 * ↑(Fintype.card E) / ↑(Fintype.card V)
+'CD.Graph.average_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.lemma21a {V E : Type} [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y : V} {e : E} {c : E → Fin Δ}
+  {L : List (E × V)} [Fintype V] (hc : G.PaperCritical Δ) (hp : G.Coloring (Finset.univ.erase e) c)
+  (F : G.FanSequence y x e c L) : (↑(insert y (CD.Graph.fanLeaves L))).PairwiseDisjoint (G.miss e c)
+'CD.Graph.lemma21a' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.lemma21b {V E : Type} [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y : V} {e : E} {c : E → Fin Δ}
+  {L : List (E × V)} [Fintype V] (hc : G.PaperCritical Δ) (hp : G.Coloring (Finset.univ.erase e) c)
+  (F : G.FanSequence y x e c L) (hmax : G.FanMaximal y x e c L) :
+  2 ≤ (CD.Graph.fanLeaves L).card ∧
+    2 + ∑ v ∈ CD.Graph.fanLeaves L, (↑Δ - G.d v) ≤ ↑(G.edgesTo y (CD.Graph.fanLeaves L)).card
+'CD.Graph.lemma21b' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.kierstead_sum {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hc : G.Critical Δ) {x y : V}
+  {i : E} (hne : x ≠ y) (hx : i ∈ G.inc x) (hy : i ∈ G.inc y) (c : E → Fin Δ) :
+  G.Coloring (Finset.univ.erase i) c →
+    ∀ (z t : V) (e f : E),
+      x ≠ z →
+        y ≠ z →
+          x ≠ t →
+            y ≠ t →
+              z ≠ t →
+                e ≠ i →
+                  e ∈ G.inc y →
+                    e ∈ G.inc z →
+                      f ≠ i →
+                        f ∈ G.inc z →
+                          f ∈ G.inc t →
+                            c e ∈ G.miss i c x →
+                              c f ∈ G.miss i c x ∪ G.miss i c y → 3 * ↑Δ + 1 ≤ G.d x + G.d y + G.d z + G.d t
+'CD.Graph.kierstead_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.lemma2_3 {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y z : V} {i f : E} {c : E → Fin Δ}
+  (hc : G.PaperCritical Δ) (hx : G.d x < CD.Graph.threshold Δ) (hxy : i ∈ G.seedBundle x y)
+  (hp : G.Coloring (Finset.univ.erase i) c) (hyz : f ∈ G.seedBundle y z) (hfi : f ≠ i) (ha : c f ∈ G.miss i c x) :
+  let H := CD.Graph.threshold Δ;
+  2 * H ≤ G.d y ∧
+    2 * H ≤ G.d z ∧
+      Disjoint (G.Bset i c x y (2 * H)) (G.Bset i c x z (2 * H)) ∧
+        Disjoint (G.miss i c x) (G.Bset i c x y (2 * H)) ∧
+          Disjoint (G.miss i c x) (G.Bset i c x z (2 * H)) ∧
+            G.ell H y ≤ G.d x - 1 ∧ G.ell H z ≤ G.d x - 1 ∧ G.ell H y + G.ell H z ≤ G.d x - 2 + G.mu x y + G.mu x z
+'CD.Graph.lemma2_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.lemma2_4 {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x : V} (hc : G.PaperCritical Δ)
+  (hx : G.d x < CD.Graph.threshold Δ) :
+  let H := CD.Graph.threshold Δ;
+  ↑Δ + 3 - G.d x - ↑(G.seedNeighbors x).card ≤
+    ↑{e ∈ G.Ex H x |
+          G.ell H (G.a e) ≤ G.d x - 1 ∧
+            G.ell H (G.b e) ≤ G.d x - 1 ∧
+              G.ell H (G.a e) + G.ell H (G.b e) ≤ G.d x - 2 + G.mu x (G.a e) + G.mu x (G.b e)}.card
+'CD.Graph.lemma2_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.claim3_1 {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x : V} (hc : G.PaperCritical Δ)
+  (hm : CD.Graph.threshold Δ ≤ G.d x) (hl : G.d x < 2 * CD.Graph.threshold Δ) :
+  let H := CD.Graph.threshold Δ;
+  CD.q H (G.d x) ≤ G.pool H x ∧ G.M H x = 2 * H
+'CD.Graph.claim3_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.claim3_2 {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {v : V} (hc : G.PaperCritical Δ)
+  (hv : 2 * CD.Graph.threshold Δ ≤ G.d v) : 2 * CD.Graph.threshold Δ ≤ G.M (CD.Graph.threshold Δ) v
+'CD.Graph.claim3_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.lemma4_1 {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {H : ℚ} {x y t : V} {i j : E}
+  {c : E → Fin Δ} {Y : Finset V} {P : Finset (Fin Δ)} {ρ : Fin Δ} (hΔ : ↑Δ = 3 * H - 1) (hc : G.Critical Δ)
+  (hx : G.d x < H) (hi : i ∈ G.seedBundle x y) (hp : G.Coloring (Finset.univ.erase i) c)
+  (seq : G.Admissible H x y i c Y t j P) (hr : ρ ∈ G.miss i c x \ P) :
+  (∃ ψ, G.Coloring (Finset.univ.erase j) ψ ∧ ∀ (e : E), e ≠ j ∧ ψ e = ρ ↔ e ≠ i ∧ c e = ρ) ∧
+    ∃ w f,
+      2 * H ≤ G.d w ∧
+        f ∈ G.seedBundle t w ∧
+          f ≠ i ∧
+            c f = ρ ∧
+              G.ell H t ≤ G.d x - 1 ∧
+                G.ell H w ≤ G.d x - 1 ∧
+                  G.ell H t + G.ell H w ≤ G.d x - 2 + G.mu x t + G.mu x w ∧
+                    Disjoint (G.smallPool H x i c t) (G.miss i c x) ∧ Disjoint (G.smallPool H x i c w) (G.miss i c x)
+'CD.Graph.lemma4_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.lemma4_1a {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {H : ℚ} {x y t : V} {i j : E}
+  {c : E → Fin Δ} {Y : Finset V} {P : Finset (Fin Δ)} {ρ : Fin Δ} (hΔ : ↑Δ = 3 * H - 1) (hc : G.Critical Δ)
+  (hx : G.d x < H) (hi : i ∈ G.seedBundle x y) (hp : G.Coloring (Finset.univ.erase i) c)
+  (seq : G.Admissible H x y i c Y t j P) (hr : ρ ∈ G.miss i c x \ P) :
+  ∃ ψ, G.Coloring (Finset.univ.erase j) ψ ∧ ∀ (e : E), e ≠ j ∧ ψ e = ρ ↔ e ≠ i ∧ c e = ρ
+'CD.Graph.lemma4_1a' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.lemma4_1b {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {H : ℚ} {x y t : V} {i j : E}
+  {c : E → Fin Δ} {Y : Finset V} {P : Finset (Fin Δ)} {ρ : Fin Δ} (hΔ : ↑Δ = 3 * H - 1) (hc : G.Critical Δ)
+  (hx : G.d x < H) (hi : i ∈ G.seedBundle x y) (hp : G.Coloring (Finset.univ.erase i) c)
+  (seq : G.Admissible H x y i c Y t j P) (hr : ρ ∈ G.miss i c x \ P) :
+  ∃ w f,
+    2 * H ≤ G.d w ∧
+      f ∈ G.seedBundle t w ∧
+        f ≠ i ∧
+          c f = ρ ∧
+            G.ell H t ≤ G.d x - 1 ∧
+              G.ell H w ≤ G.d x - 1 ∧
+                G.ell H t + G.ell H w ≤ G.d x - 2 + G.mu x t + G.mu x w ∧
+                  Disjoint (G.smallPool H x i c t) (G.miss i c x) ∧ Disjoint (G.smallPool H x i c w) (G.miss i c x)
+'CD.Graph.lemma4_1b' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.claim4_1_any {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y : V} {i : E} {c : E → Fin Δ}
+  (hne : x ≠ y) (hix : i ∈ G.inc x) (hiy : i ∈ G.inc y) (hp : G.Coloring (Finset.univ.erase i) c)
+  (crit : G.PaperCritical Δ) (small : G.d x < CD.Graph.threshold Δ) {z : V} {j : E} (hzy : z ≠ y)
+  (hj : j ∈ G.seedBundle x z) (hji : j ≠ i)
+  (hcol : c j ∈ G.colorPool i c y ({v | G.d v < CD.Graph.threshold Δ}.erase x))
+  (s : (G.firstA1 hne hix hiy hp crit small hzy hj hji hcol).seed.Stage) (stopped : s.Finished) {Z : Finset V}
+  (steps : s.History Z) {ρ : Fin Δ} (hρ : ρ ∈ G.miss i c x) (unused : ↑ρ ∉ s.L) :
+  (↑(CD.endsOf G.a G.b (s.J ↑ρ) ∪ Z)).PairwiseDisjoint fun v =>
+    G.colorPool i c v ({t | G.d t < CD.Graph.threshold Δ}.erase x)
+'CD.Graph.claim4_1_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.claim4_1_tree {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y : V} {i : E} {c : E → Fin Δ}
+  (hne : x ≠ y) (hix : i ∈ G.inc x) (hiy : i ∈ G.inc y) (hp : G.Coloring (Finset.univ.erase i) c)
+  (crit : G.PaperCritical Δ) (small : G.d x < CD.Graph.threshold Δ) (s : (G.makeSeed ⋯ ⋯ small hne hix hiy hp).Stage)
+  (stopped : s.Finished) {Z : Finset V} (steps : s.History Z) {ρ : Fin Δ} (hρ : ρ ∈ G.miss i c x) (unused : ↑ρ ∉ s.L) :
+  (↑(CD.endsOf G.a G.b (s.J ↑ρ) ∪ Z)).PairwiseDisjoint fun v =>
+    G.colorPool i c v ({z | G.d z < CD.Graph.threshold Δ}.erase x)
+'CD.Graph.claim4_1_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.claim4_1_final {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y : V} {i : E}
+  {c : E → Fin Δ} (hne : x ≠ y) (hix : i ∈ G.inc x) (hiy : i ∈ G.inc y) (hp : G.Coloring (Finset.univ.erase i) c)
+  (crit : G.PaperCritical Δ) (small : G.d x < CD.Graph.threshold Δ) {ρ : Fin Δ} (hρ : ρ ∈ G.miss i c x) :
+  let d := G.makeSeed ⋯ ⋯ small hne hix hiy hp;
+  let s := Classical.choose ⋯;
+  let t := d.finalTree ⋯;
+  ↑ρ ∉ s.L →
+    (↑(CD.endsOf G.a G.b (t.J ↑ρ) ∪ Finset.filter s.LabelTip Finset.univ)).PairwiseDisjoint fun v =>
+      G.colorPool i c v ({z | G.d z < CD.Graph.threshold Δ}.erase x)
+'CD.Graph.claim4_1_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.sharp_family (Δ a : ℕ) (ha : 1 ≤ a) (hb : a ≤ Δ - 1) :
+  ∃ G,
+    G.mu 0 1 = ↑a ∧
+      G.mu 0 2 = ↑Δ - ↑a ∧ G.mu 1 2 = 1 ∧ G.PaperCritical Δ ∧ (∑ x, G.d x) / ↑(Fintype.card (Fin 3)) = (2 * ↑Δ + 2) / 3
+'CD.sharp_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.exact_minimum (Δ : ℕ) (hΔ : 2 ≤ Δ) : IsLeast (CD.averages Δ) ((2 * ↑Δ + 2) / 3)
+'CD.exact_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.equality_with_small {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hc : G.PaperCritical Δ)
+  (heq : (∑ v, G.d v) / ↑(Fintype.card V) = (2 * ↑Δ + 2) / 3) (hs : ∃ x, G.d x < CD.Graph.threshold Δ) :
+  Fintype.card V = 3 ∧
+    Fintype.card E = Δ + 1 ∧
+      ∃ u v w, u ≠ v ∧ u ≠ w ∧ v ≠ w ∧ G.mu u v = 1 ∧ 0 < G.mu u w ∧ 0 < G.mu v w ∧ G.mu u w + G.mu v w = ↑Δ
+'CD.Graph.equality_with_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.equality_iff_three {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hc : G.PaperCritical Δ)
+  (hs : ∃ x, G.d x < CD.Graph.threshold Δ) : (∑ v, G.d v) / ↑(Fintype.card V) = (2 * ↑Δ + 2) / 3 ↔ Fintype.card V = 3
+'CD.Graph.equality_iff_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.paper_iff {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} : G.PaperCritical Δ ↔ G.Critical Δ
+'CD.Graph.paper_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.two_connected {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hc : G.PaperCritical Δ) :
+  3 ≤ Fintype.card V ∧
+    ∀ (z : V) (S : Finset V),
+      z ∉ S → S.Nonempty → (∃ y, y ≠ z ∧ y ∉ S) → ∃ x ∈ S, ∃ y, y ≠ z ∧ y ∉ S ∧ ∃ e ∈ G.inc x, e ∈ G.inc y
+'CD.Graph.two_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.adjacent_degree {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y : V} {i : E}
+  (hc : G.PaperCritical Δ) (e : i ∈ G.seedBundle x y) : ↑Δ + 1 + G.mu x y ≤ G.d x + G.d y
+'CD.Graph.adjacent_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.both_pool_sizes {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x y v : V} {i : E}
+  {c : E → Fin Δ} (hxy : i ∈ G.seedBundle x y) (hp : G.Coloring (Finset.univ.erase i) c) (hv : v ≠ x)
+  (hx : G.d x < CD.Graph.threshold Δ) :
+  let H := CD.Graph.threshold Δ;
+  (↑(G.Bset i c x v H).card = G.p H v - G.mu x v + if v = y then 1 else 0) ∧
+    ↑(G.Bset i c x v (2 * H)).card = G.ell H v - G.mu x v + if v = y then 1 else 0
+'CD.Graph.both_pool_sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.Ex_disjoint {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hc : G.PaperCritical Δ) {x y : V}
+  (hx : G.d x < CD.Graph.threshold Δ) (hy : G.d y < CD.Graph.threshold Δ) (hxy : x ≠ y) :
+  Disjoint (G.Ex (CD.Graph.threshold Δ) x) (G.Ex (CD.Graph.threshold Δ) y)
+'CD.Graph.Ex_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.edge_rate {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x v : V} (hc : G.PaperCritical Δ)
+  (hv : 2 * CD.Graph.threshold Δ ≤ G.d v) (hx : G.d x < 2 * CD.Graph.threshold Δ) (adj : 0 < G.mu v x) :
+  let H := CD.Graph.threshold Δ;
+  let cv := G.d v - 2 * H;
+  let qx := CD.q H (G.d x);
+  G.mu v x ≤ H + cv - qx ∧ 0 < H + cv - qx ∧ CD.rate H (G.d v) (G.d x) ≤ 1 ∧ (CD.rate H (G.d v) (G.d x) = 1 ↔ qx = H)
+'CD.Graph.edge_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.rule_one {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x : V} (hc : G.PaperCritical Δ)
+  (hx : G.d x < 2 * CD.Graph.threshold Δ) (v : V) :
+  let H := CD.Graph.threshold Δ;
+  let qx := CD.q H (G.d x);
+  G.pay H v x = G.mu v x * (qx * CD.rate H (G.d v) (G.d x) / max qx (G.pool H x))
+'CD.Graph.rule_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.rule_one_received {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x : V}
+  (hc : G.PaperCritical Δ) (hx : G.d x < 2 * CD.Graph.threshold Δ) :
+  let H := CD.Graph.threshold Δ;
+  ∑ v, G.pay H v x = min (CD.q H (G.d x)) (G.pool H x)
+'CD.Graph.rule_one_received' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.rule_two_endpoint {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} {x v : V} {e : E}
+  (he : e ∈ G.Ex (CD.Graph.threshold Δ) x) (hv : e ∈ G.inc v) :
+  0 < ↑Δ - G.ell (CD.Graph.threshold Δ) v ∧
+    G.edgePayment (CD.Graph.threshold Δ) v e =
+      (G.M (CD.Graph.threshold Δ) v - 2 * CD.Graph.threshold Δ) / (↑Δ - G.ell (CD.Graph.threshold Δ) v)
+'CD.Graph.rule_two_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.M2_small_gain {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {H : ℚ} (h : G.FirstData H)
+  (hp : ∀ (v : V), 0 < G.d v) (hs : G.Enough H) {x : V} (hx : G.d x < H) :
+  2 * H + 2 * G.r x * (2 * G.d x - G.r x) / (3 * (3 * H - G.d x)) ≤ G.M2 H x
+'CD.Graph.M2_small_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.M2_critical {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hΔ : 2 ≤ Δ)
+  (hc : G.PaperCritical Δ) (x : V) : 2 * CD.Graph.threshold Δ ≤ G.M2 (CD.Graph.threshold Δ) x
+'CD.Graph.M2_critical' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.M2_sum {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) (H : ℚ) : ∑ v, G.M2 H v = 2 * ↑(Fintype.card E)
+'CD.Graph.M2_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.M2_eq_of_equality {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hΔ : 2 ≤ Δ)
+  (hc : G.PaperCritical Δ) (heq : (Δ + 1) * Fintype.card V = 3 * Fintype.card E) (x : V) :
+  G.M2 (CD.Graph.threshold Δ) x = 2 * CD.Graph.threshold Δ
+'CD.Graph.M2_eq_of_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.Graph.structural {V E : Type} [Fintype V] [Fintype E] (G : CD.Graph V E) {Δ : ℕ} (hc : G.Critical Δ) :
+  G.Enough (CD.Graph.threshold Δ)
+'CD.Graph.structural' depends on axioms: [propext, Classical.choice, Quot.sound]
+CD.endpoint_bound {V E : Type} [Fintype V] [Fintype E] (a b : E → V) (loopless : ∀ (e : E), a e ≠ b e) (Δ : ℕ)
+  (hΔ : 2 ≤ Δ) (positive : ∀ (x : V), 0 < {e | a e = x ∨ b e = x}.card)
+  (upper : ∀ (x : V), {e | a e = x ∨ b e = x}.card ≤ Δ) (attained : ∃ x, {e | a e = x ∨ b e = x}.card = Δ)
+  (obstruction : ∀ (c : E → Fin Δ), ∃ x e f, e ≠ f ∧ (a e = x ∨ b e = x) ∧ (a f = x ∨ b f = x) ∧ c e = c f)
+  (deletions :
+    ∀ (i : E), ∃ c, ∀ (x : V) (e f : E), e ≠ i → f ≠ i → a e = x ∨ b e = x → a f = x ∨ b f = x → c e = c f → e = f) :
+  (Δ + 1) * Fintype.card V ≤ 3 * Fintype.card E
+'CD.endpoint_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
